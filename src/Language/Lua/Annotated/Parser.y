@@ -134,11 +134,9 @@ sepBy1   (p,sep) : revSepBy1(p,sep)       { reverse $1 }
 revSepBy1(p,sep) : p                      { [$1]       }
                  | revSepBy1(p,sep) sep p { $3 : $1    }
 
-block ::                    { Block SourceRange      }
-  : many(stat) opt(retstat) { at ($1,$2) Block $1 $2 }
-
-retstat ::                           { [Exp SourceRange] }
-  : 'return' sepBy(exp,',') opt(';') { $2                }
+block ::                                        { Block SourceRange                       }
+  : many(stat)                                  { at $1 Block $1 Nothing                  }
+  | many(stat) 'return' sepBy(exp,',') opt(';') { at ($1,($2,($3,$4))) Block $1 (Just $3) }
 
 stat ::                                                   { Stat SourceRange                  }
   : ';'                                                   { at $1 EmptyStat                   }
@@ -247,7 +245,7 @@ functiondef ::                { FunDef SourceRange    }
   | 'function' funcbody error {% noEndP $1            }
 
 funcbody ::               { FunBody SourceRange                     }
-  : '(' parlist ')' block { at ($1,$4) FunBody (fst $2) (snd $2) $4 }
+  : '(' parlist ')' block { at ($1,($3,$4)) FunBody (fst $2) (snd $2) $4 }
 
 parlist ::              { ([Name SourceRange],Maybe SourceRange) }
   : parnames1 ',' '...' { (reverse $1,getRange $3)               }
@@ -261,7 +259,7 @@ parnames1 ::           { [Name SourceRange] }
 
 tableconstructor ::                 { Table SourceRange             }
   : '{'                         '}' { at ($1,$2) Table []           }
-  | '{' fieldlist opt(fieldsep) '}' { at ($1,$3) Table (reverse $2) }
+  | '{' fieldlist opt(fieldsep) '}' { at ($1,$4) Table (reverse $2) }
 
 fieldlist ::                  { [TableField SourceRange] }
   : fieldlist fieldsep field  { $3 : $1                  }
